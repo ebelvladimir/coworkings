@@ -1,0 +1,33 @@
+
+> dev
+> vite --host 127.0.0.1 --port 3000
+
+VITE_HTTPS: undefined
+VITE_SSL_KEY: undefined
+VITE_SSL_CERT: undefined
+
+  VITE v7.1.7  ready in 390 ms
+
+  ➜  Local:   http://127.0.0.1:3000/
+
+  LARAVEL v11.46.0  plugin v1.3.0
+
+  ➜  APP_URL: https://coworkings-8000.serveo.net
+7:35:42 AM [vite] .env changed, restarting server...
+VITE_HTTPS: undefined
+VITE_SSL_KEY: undefined
+VITE_SSL_CERT: undefined
+7:35:42 AM [vite] server restarted.
+
+  LARAVEL v11.46.0  plugin v1.3.0
+
+  ➜  APP_URL: https://coworkings-8000.serveo.net
+7:38:49 AM [vite] .env changed, restarting server...
+VITE_HTTPS: undefined
+VITE_SSL_KEY: undefined
+VITE_SSL_CERT: undefined
+7:38:49 AM [vite] server restarted.
+
+  LARAVEL v11.46.0  plugin v1.3.0
+
+  ➜  APP_URL: https://coworkings-8000.serveo.net

@@ -1,0 +1,12 @@
+version: "2"
+authtoken: 341CNYiXnOFPMV65YUkKOxyjmdc_2G3vq3ooE7PtCxPBhb8Aq
+tunnels:
+  php:
+    addr: 146.103.98.2:8000
+    proto: http
+  vite:
+    addr: 146.103.98.2:3000  
+    proto: http
+  meilisearch:
+    addr: 146.103.98.2:7700
+    proto: http
