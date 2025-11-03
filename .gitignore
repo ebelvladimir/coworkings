@@ -20,4 +20,4 @@ yarn-error.log
 /.vscode
 /.zed
 ./data.ms
-./logs
+./logsmeilisearch
