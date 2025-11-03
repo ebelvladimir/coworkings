@@ -26,18 +26,18 @@ if ! command -v node &> /dev/null; then
 fi
 
 # Проверяем Meilisearch
-if [ ! -f "./meilisearch" ]; then
-    echo "Ошибка: meilisearch не найден в текущей директории"
-    exit 1
-fi
+# if [ ! -f "./meilisearch" ]; then
+#     echo "Ошибка: meilisearch не найден в текущей директории"
+#     exit 1
+# fi
 
 # Запускаем сервисы
 echo "Запуск сервисов..."
 
 # 1. Meilisearch (запускаем первым, так как он может быть нужен другим сервисам)
-echo "Запуск Meilisearch..."
-./meilisearch --master-key="7058fe0ba42ae0475f2f3f7564e5f54c2dea5675" &
-MEILISEARCH_PID=$!
+# echo "Запуск Meilisearch..."
+# ./meilisearch --master-key="7058fe0ba42ae0475f2f3f7564e5f54c2dea5675" &
+# MEILISEARCH_PID=$!
 
 # 2. PHP сервер
 sleep 2
@@ -55,7 +55,6 @@ echo ""
 echo "=== Все сервисы запущены ==="
 echo "PHP сервер:    http://192.168.0.50:8000"
 echo "Vite сервер:   http://192.168.0.50:3000" 
-echo "Meilisearch:   http://192.168.0.50:7700"
 echo ""
 echo "Для остановки нажмите Ctrl+C"
 echo ""
