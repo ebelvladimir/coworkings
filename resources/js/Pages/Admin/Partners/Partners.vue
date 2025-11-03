@@ -8,6 +8,7 @@ export default {
     components: {PartnerCard, AdminLayout, Link},
     props:{
         partners:Object,
+        is_admin: false,
     }
 }
 </script>
@@ -19,7 +20,7 @@ export default {
         </template>
         <div class="w-full xl:w-3/4 flex flex-row gap-4">
             <input type="text" class="cw-input !bg-white !border-0 grow" placeholder="Поиск">
-            <Link :href="route('lk.admin.partners.create')" class="cw-button shrink-0">Создать партнёра</Link>
+            <Link :href="route('lk.admin.partners.create')" class="cw-button shrink-0" v-if="is_admin">Создать партнёра</Link>
         </div>
         <div class="grid grid-cols-3 auto-rows-fr gap-4 mt-4" v-if="partners.data.length > 0">
             <PartnerCard :partner="partner" v-for="partner in partners.data"/>

@@ -28,8 +28,8 @@ export default defineConfig({
                 cert: fs.readFileSync(sslCert),
             },
         }),
-        host: '146.103.98.2',
-        port: 3001,
+        host: '192.168.0.50',
+        port: 3000,
         // РАЗРЕШАЕМ ВСЕ ВНЕШНИЕ ХОСТЫ ДЛЯ ТУННЕЛЕЙ
         allowedHosts: [
             // Все поддомены serveo.net

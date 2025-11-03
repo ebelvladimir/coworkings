@@ -29,7 +29,9 @@ class WorkspaceController extends Controller
 
     public function userIndex(Coworking $coworking)
     {
-        return $coworking->workspaces()->cursorPaginate(6);
+        return $coworking->workspaces()
+            ->with(['tariffs']) // Загружаем все поля тарифов
+            ->cursorPaginate(6);
     }
 
     public function userShow(Workspace $workspace)
@@ -193,8 +195,37 @@ class WorkspaceController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroyWorkspace(Partner $partner, Coworking $coworking, Workspace $workspace)
     {
-        //
+        // Проверка прав доступа
+        // if (Auth::user()->cannot('delete', $workspace)) {
+        //     abort(403);
+        // }
+
+        try {
+            // Удаляем связанные файлы
+            $workspace->files()->detach();
+            
+            // Удаляем свойства
+            WorkspacePropertyValue::where('workspace_id', $workspace->id)->delete();
+            
+            // Удаляем связи с тарифами
+            $workspace->tariffs()->detach();
+            
+            // Удаляем сам workspace
+            $workspace->delete();
+
+            return response()->json([
+                'message' => 'Рабочее место успешно удалено',
+                'success' => true
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Ошибка при удалении рабочего места',
+                'error' => $e->getMessage(),
+                'success' => false
+            ], 500);
+        }
     }
 }

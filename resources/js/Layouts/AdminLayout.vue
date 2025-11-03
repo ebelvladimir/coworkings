@@ -132,7 +132,8 @@ export default {
             
             <div class="flex flex-row gap-2 items-center p-4">
                 <div class="font-semibold text-sm">ID партнёра</div>
-                <div class="text-sm">00262</div>
+                <div class="text-sm" v-if="userData?.partner_ids?.length">{{ userData.partner_ids.join(', ') }}</div>
+                <div class="text-sm text-gray-500" v-else>Не указан</div>
             </div>
         </div>
     </div>
@@ -152,11 +153,15 @@ export default {
             </div>
 
             <div class="flex flex-col bg-white p-3 rounded-2xl justify-between">
-                <div class="flex flex-col gap-2">
-                    <div class="flex flex-row gap-2 items-center p-4">
-                        <div class="font-semibold text-sm">ID партнёра</div>
-                        <div class="text-sm">00262</div>
-                    </div>
+                <div class="flex flex-col gap-2 items-start p-4">
+                    <div class="font-semibold text-sm mb-2">Аккаунт</div>
+                    <div class="text-xs text-gray-500">Имя: {{ user?.name }}</div>
+                    <div class="text-xs text-gray-500">Email: {{ user?.email }}</div>
+                </div>
+                <div class="flex flex-row gap-2 items-center p-4">
+                    <div class="font-semibold text-sm">ID партнёра</div>
+                    <div class="text-sm" v-if="userData?.partner_ids?.length">{{ userData.partner_ids.join(', ') }}</div>
+                    <div class="text-sm text-gray-500" v-else>Admin</div>
                 </div>
                 <div class="flex flex-col gap-1">
                     <button type="button" @click="toggle" label="Уведомления" class="menu-item w-full flex flex-row gap-3 bg-gray-100 hover:bg-gray-200 duration-300 font-semibold text-sm rounded-xl px-4 py-2.5 items-center justify-between">

@@ -10,7 +10,7 @@
             class="w-full px-2 py-1.5 mb-4 bg-transparent hover:bg-gray-100 rounded-lg duration-300 flex flex-row gap-2 justify-between items-center">
             <div class="flex flex-row gap-2 items-center">
                 <div class="text-sm pi pi-bolt text-cw-rose"></div>
-                <div class="text-xs font-medium text-gray-600">- 15% на первое посещение</div>
+                <!-- <div class="text-xs font-medium text-gray-600">- 15% на первое посещение</div> -->
             </div>
             <div class="text-sm pi pi-angle-right text-cw-rose"></div>
         </button>

@@ -12,7 +12,6 @@ import BookingModal from "@/Pages/Site/Desktop/BookingModal.vue";
 import CWModalShowServices from "@/Components/Desktop/CWModalShowServices.vue";
 import CWModalAddService from "@/Components/Desktop/CWModalAddService.vue";
 
-
 export default {
     name: "Coworking",
     components: {
@@ -31,13 +30,16 @@ export default {
         this.initMap();
         this.nextWorkspaces = route('workspaces.index', {coworking: this.coworking.id});
         this.getWorkspaces();
+        this.getTariffs(); // Загружаем тарифы при монтировании
     },
     data() {
         return {
             workspaces: [],
             nextWorkspaces: '',
             openedWorkspace: null,
-            showBookingModal: false
+            showBookingModal: false,
+            tariffs: [], // Добавляем массив для тарифов
+            selectedWorkspaceForBooking: null // Добавляем для хранения выбранного workspace для бронирования
         }
     },
     methods: {
@@ -47,6 +49,24 @@ export default {
                     this.nextWorkspaces = data.data.next_page_url;
                     this.workspaces = Array.prototype.concat(this.workspaces, data.data.data);
                 })
+        },
+        // Метод для получения тарифов
+        async getTariffs() {
+            try {
+                const response = await axios.get(route('coworking.allTariffs', {
+                    partner: this.coworking.partner_id,
+                    coworking: this.coworking.id
+                }));
+                this.tariffs = response.data;
+            } catch (error) {
+                console.error('Ошибка при загрузке тарифов:', error);
+                // Можно установить тарифы по умолчанию или показать сообщение об ошибке
+            }
+        },
+        // Метод для открытия модального окна бронирования с выбранным workspace
+        openBookingModal(workspace) {
+            this.selectedWorkspaceForBooking = workspace;
+            this.showBookingModal = true;
         },
         async initMap() {
             const customConfig = mapConfig;
@@ -154,7 +174,7 @@ export default {
                                 class="w-full px-2 py-1.5 bg-transparent hover:bg-gray-100 rounded-lg duration-300 flex flex-row gap-2 justify-between items-center">
                                 <div class="flex flex-row gap-2 items-center">
                                     <div class="text-sm pi pi-bolt text-cw-rose"></div>
-                                    <div class="text-xs font-medium text-gray-600">- 15% на первое посещение</div>
+                                    <!-- <div class="text-xs font-medium text-gray-600">- 15% на первое посещение</div> -->
                                 </div>
                                 <div class="text-sm pi pi-angle-right text-cw-rose"></div>
                             </button>
@@ -190,6 +210,7 @@ export default {
             </div>
             <div class="w-full aspect-[6/4] relative rounded-4xl overflow-hidden"
                  v-for="workspace in workspaces">
+                <!-- {{ workspace }} -->
                 <div class="absolute top-0 left-0 w-full h-full z-10 p-6 flex flex-col justify-between">
                     <div class="flex flex-col gap-1">
                         <div class="flex flex-row flex-wrap gap-2 items-center">
@@ -201,7 +222,12 @@ export default {
                         </div>
                     </div>
                     <div class="flex flex-row gap-2 items-center">
-                        <button class="cw-button !rounded-full grow !text-xs">Забронировать</button>
+                        <button 
+                            @click="openBookingModal(workspace)"
+                            class="cw-button !rounded-full grow !text-xs"
+                        >
+                            Забронировать
+                        </button>
                         <button @click="openedWorkspace = workspace.id"
                                 class="rounded-full w-max shrink-0 bg-white text-black font-semibold px-4 py-3 text-xs hover:bg-rose-100 duration-200">
                             Подробнее
@@ -274,8 +300,14 @@ export default {
         {{ coworking.name }}
     </div>
     <WorkspaceModal @close="openedWorkspace = null" :show="openedWorkspace" :workspace-id="openedWorkspace"></WorkspaceModal>
-    <BookingModal :show="showBookingModal" :coworking-original="coworking" :closeable="true"
-                  @close="showBookingModal = false"/>
+    <BookingModal 
+        :show="showBookingModal" 
+        :coworking-original="coworking" 
+        :tariffs="tariffs" 
+        :workspace-original="selectedWorkspaceForBooking"
+        :closeable="true"
+        @close="showBookingModal = false"
+    />
 
 </template>
 

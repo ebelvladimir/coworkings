@@ -28,24 +28,39 @@ export default {
             this.selectedCity = this.cities[0];
         }
         
-        this.setDefaultTime();
+        this.setDefaultTimeRange();
         
-        // Простая инициализация мини-карты
+        // Инициализация мини-карты
         this.$nextTick(() => {
-            this.initSimpleMiniMap();
+            setTimeout(() => {
+                this.initSimpleMiniMap();
+            }, 500);
         });
     },
     data() {
         return {
             date: '',
-            time: '',
+            timeStart: '',
+            timeEnd: '',
             selectedStation: {},
             selectedCity: {},
             searchValue: '',
             prompts: [],
             coworkings: [],
             showFullscreenMap: false,
-            // Убираем сложные данные карты
+            // Управление состоянием карт
+            maps: {
+                mini: {
+                    instance: null,
+                    initialized: false,
+                    container: null
+                },
+                fullscreen: {
+                    instance: null,
+                    initialized: false,
+                    container: null
+                }
+            },
             filters: {
                 rozetka: false,
                 convenient_for_business_meetings: false,
@@ -55,12 +70,32 @@ export default {
                 has_children_room: false
             },
             timeOptions: this.generateTimeOptions(),
-            showTimeDropdown: false
+            showTimeStartDropdown: false,
+            showTimeEndDropdown: false
         }
     },
     watch: {
         coworkings(newCoworkings) {
             console.log('Coworkings updated:', newCoworkings.length);
+        },
+        selectedCity(newCity) {
+            this.$nextTick(() => {
+                this.updateMapsLocation();
+            });
+        },
+        timeStart(newStartTime) {
+            // Автоматически устанавливаем время окончания через 2 часа от начала
+            if (newStartTime) {
+                const [hours, minutes] = newStartTime.split(':').map(Number);
+                let endHours = hours + 2;
+                if (endHours > 22) {
+                    endHours = 22;
+                }
+                this.timeEnd = `${endHours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                
+                // Проверяем, что время окончания не раньше времени начала
+                this.validateTimeRange();
+            }
         }
     },
     methods: {
@@ -78,73 +113,211 @@ export default {
             return options;
         },
 
-        setDefaultTime() {
+        setDefaultTimeRange() {
             const now = new Date();
-            let hours = now.getHours();
-            let minutes = now.getMinutes();
+            let startHours = now.getHours();
+            let startMinutes = now.getMinutes();
             
-            minutes = Math.ceil(minutes / 30) * 30;
-            if (minutes === 60) {
-                minutes = 0;
-                hours += 1;
+            // Округляем время начала до ближайших 30 минут
+            startMinutes = Math.ceil(startMinutes / 30) * 30;
+            if (startMinutes === 60) {
+                startMinutes = 0;
+                startHours += 1;
             }
             
-            if (hours >= 22) {
-                hours = 8;
-                minutes = 0;
+            // Если текущее время после 22:00, устанавливаем на завтра
+            if (startHours >= 22) {
+                startHours = 8;
+                startMinutes = 0;
                 const tomorrow = new Date();
                 tomorrow.setDate(tomorrow.getDate() + 1);
                 this.date = tomorrow.toISOString().split('T')[0];
             }
             
-            this.time = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+            this.timeStart = `${startHours.toString().padStart(2, '0')}:${startMinutes.toString().padStart(2, '0')}`;
+            
+            // Устанавливаем время окончания на 2 часа позже
+            let endHours = startHours + 2;
+            let endMinutes = startMinutes;
+            
+            if (endHours > 22) {
+                endHours = 22;
+                endMinutes = 0;
+            }
+            
+            this.timeEnd = `${endHours.toString().padStart(2, '0')}:${endMinutes.toString().padStart(2, '0')}`;
         },
 
-        toggleTimeDropdown() {
-            this.showTimeDropdown = !this.showTimeDropdown;
+        toggleTimeDropdown(type) {
+            if (type === 'start') {
+                this.showTimeStartDropdown = !this.showTimeStartDropdown;
+                this.showTimeEndDropdown = false;
+            } else {
+                this.showTimeEndDropdown = !this.showTimeEndDropdown;
+                this.showTimeStartDropdown = false;
+            }
         },
 
-        selectTime(timeOption) {
-            this.time = timeOption.value;
-            this.showTimeDropdown = false;
+        selectTime(timeOption, type) {
+            if (type === 'start') {
+                this.timeStart = timeOption.value;
+                this.showTimeStartDropdown = false;
+            } else {
+                this.timeEnd = timeOption.value;
+                this.showTimeEndDropdown = false;
+            }
+            this.validateTimeRange();
         },
 
-        selectQuickTime(hours, minutes = 0) {
-            this.time = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+        selectQuickTime(hours, minutes = 0, type) {
+            const timeValue = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+            if (type === 'start') {
+                this.timeStart = timeValue;
+            } else {
+                this.timeEnd = timeValue;
+            }
+            this.validateTimeRange();
         },
 
-        // ПРОСТАЯ инициализация мини-карты
-        async initSimpleMiniMap() {
+        validateTimeRange() {
+            if (this.timeStart && this.timeEnd) {
+                const start = this.timeToMinutes(this.timeStart);
+                const end = this.timeToMinutes(this.timeEnd);
+                
+                if (end <= start) {
+                    // Если время окончания раньше или равно времени начала, добавляем 1 час
+                    const [hours, minutes] = this.timeStart.split(':').map(Number);
+                    let newEndHours = hours + 1;
+                    if (newEndHours > 22) {
+                        newEndHours = 22;
+                    }
+                    this.timeEnd = `${newEndHours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+                }
+            }
+        },
+
+        timeToMinutes(timeString) {
+            const [hours, minutes] = timeString.split(':').map(Number);
+            return hours * 60 + minutes;
+        },
+
+        getFilteredEndTimeOptions() {
+            if (!this.timeStart) return this.timeOptions;
+            
+            const startMinutes = this.timeToMinutes(this.timeStart);
+            return this.timeOptions.filter(option => {
+                const optionMinutes = this.timeToMinutes(option.value);
+                return optionMinutes > startMinutes;
+            });
+        },
+
+        getDuration() {
+            if (this.timeStart && this.timeEnd) {
+                const start = this.timeToMinutes(this.timeStart);
+                const end = this.timeToMinutes(this.timeEnd);
+                const durationMinutes = end - start;
+                
+                const hours = Math.floor(durationMinutes / 60);
+                const minutes = durationMinutes % 60;
+                
+                if (hours > 0 && minutes > 0) {
+                    return `${hours} ч ${minutes} мин`;
+                } else if (hours > 0) {
+                    return `${hours} ч`;
+                } else {
+                    return `${minutes} мин`;
+                }
+            }
+            return '';
+        },
+
+        // Остальные методы остаются без изменений
+        safeDestroyMap(mapType) {
             try {
-                // Ждем загрузки API карт
+                if (this.maps[mapType].instance) {
+                    this.maps[mapType].instance.destroy();
+                    this.maps[mapType].instance = null;
+                    this.maps[mapType].initialized = false;
+                    console.log(`${mapType} map destroyed safely`);
+                }
+            } catch (error) {
+                console.warn(`Error destroying ${mapType} map:`, error);
+                this.maps[mapType].instance = null;
+                this.maps[mapType].initialized = false;
+            }
+        },
+
+        getCityCoordinates() {
+            try {
+                return [55.751244, 37.618423]
+            } catch (e) {
+                console.error('Error parsing coordinates:', e);
+            }
+            return [55.751244, 37.618423];
+        },
+
+        updateMapsLocation() {
+            const coordinates = this.getCityCoordinates();
+            
+            if (this.maps.mini.instance && this.maps.mini.initialized) {
+                try {
+                    this.maps.mini.instance.setLocation({
+                        center: [coordinates[1], coordinates[0]],
+                        zoom: 10
+                    });
+                } catch (error) {
+                    console.warn('Error updating mini map location:', error);
+                }
+            }
+
+            if (this.maps.fullscreen.instance && this.maps.fullscreen.initialized) {
+                try {
+                    this.maps.fullscreen.instance.setLocation({
+                        center: [coordinates[1], coordinates[0]],
+                        zoom: 12
+                    });
+                } catch (error) {
+                    console.warn('Error updating fullscreen map location:', error);
+                }
+            }
+        },
+
+        async initSimpleMiniMap() {
+            this.safeDestroyMap('mini');
+
+            try {
+                console.log('Initializing mini map...');
+
+                const mapElement = this.$refs.miniMap;
+                if (!mapElement) {
+                    console.error('Mini map element not found in DOM');
+                    return;
+                }
+
+                mapElement.innerHTML = '';
+
+                if (mapElement.offsetWidth === 0 || mapElement.offsetHeight === 0) {
+                    console.warn('Map element has zero dimensions, retrying...');
+                    setTimeout(() => {
+                        this.initSimpleMiniMap();
+                    }, 1000);
+                    return;
+                }
+
                 if (typeof ymaps3 === 'undefined') {
                     console.error('YMap API not loaded');
                     return;
                 }
 
                 await ymaps3.ready;
-                console.log('YMap API ready');
+                console.log('YMap API ready for mini map');
 
                 const {YMap, YMapDefaultSchemeLayer, YMapDefaultFeaturesLayer} = ymaps3;
 
-                // Получаем координаты города
-                let coordinates;
-                try {
-                    if (this.selectedCity?.coordinates) {
-                        if (typeof this.selectedCity.coordinates === 'string') {
-                            coordinates = JSON.parse(this.selectedCity.coordinates);
-                        } else {
-                            coordinates = this.selectedCity.coordinates;
-                        }
-                    }
-                } catch (e) {
-                    console.error('Error parsing coordinates:', e);
-                    coordinates = [55.751244, 37.618423]; // Москва по умолчанию
-                }
+                const coordinates = this.getCityCoordinates();
 
-                // Создаем карту
-                const map = new YMap(
-                    document.getElementById('miniMap'),
+                this.maps.mini.instance = new YMap(
+                    mapElement,
                     {
                         location: {
                             center: [coordinates[1], coordinates[0]],
@@ -153,46 +326,56 @@ export default {
                     }
                 );
 
-                // Добавляем слои
-                map.addChild(new YMapDefaultSchemeLayer());
-                map.addChild(new YMapDefaultFeaturesLayer());
+                this.maps.mini.instance.addChild(new YMapDefaultSchemeLayer());
+                this.maps.mini.instance.addChild(new YMapDefaultFeaturesLayer());
+
+                this.maps.mini.initialized = true;
+                this.maps.mini.container = mapElement;
 
                 console.log('Mini map created successfully');
 
             } catch (error) {
                 console.error('Error creating mini map:', error);
+                this.safeDestroyMap('mini');
             }
         },
 
-        // ПРОСТАЯ инициализация полноэкранной карты
         async initSimpleFullscreenMap() {
+            this.safeDestroyMap('fullscreen');
+
             try {
+                console.log('Initializing fullscreen map...');
+
                 if (typeof ymaps3 === 'undefined') {
                     console.error('YMap API not loaded');
                     return;
                 }
 
                 await ymaps3.ready;
+                console.log('YMap API ready for fullscreen map');
 
                 const {YMap, YMapDefaultSchemeLayer, YMapDefaultFeaturesLayer} = ymaps3;
 
-                // Получаем координаты города
-                let coordinates;
-                try {
-                    if (this.selectedCity?.coordinates) {
-                        if (typeof this.selectedCity.coordinates === 'string') {
-                            coordinates = JSON.parse(this.selectedCity.coordinates);
-                        } else {
-                            coordinates = this.selectedCity.coordinates;
-                        }
-                    }
-                } catch (e) {
-                    coordinates = [55.751244, 37.618423];
+                const coordinates = this.getCityCoordinates();
+
+                const mapElement = this.$refs.fullscreenMap;
+                if (!mapElement) {
+                    console.error('Fullscreen map element not found');
+                    return;
                 }
 
-                // Создаем карту
-                const map = new YMap(
-                    document.getElementById('fullscreenMap'),
+                mapElement.innerHTML = '';
+
+                if (mapElement.offsetWidth === 0 || mapElement.offsetHeight === 0) {
+                    console.warn('Fullscreen map element has zero dimensions, retrying...');
+                    setTimeout(() => {
+                        this.initSimpleFullscreenMap();
+                    }, 500);
+                    return;
+                }
+
+                this.maps.fullscreen.instance = new YMap(
+                    mapElement,
                     {
                         location: {
                             center: [coordinates[1], coordinates[0]],
@@ -202,14 +385,17 @@ export default {
                     }
                 );
 
-                // Добавляем слои
-                map.addChild(new YMapDefaultSchemeLayer());
-                map.addChild(new YMapDefaultFeaturesLayer());
+                this.maps.fullscreen.instance.addChild(new YMapDefaultSchemeLayer());
+                this.maps.fullscreen.instance.addChild(new YMapDefaultFeaturesLayer());
+
+                this.maps.fullscreen.initialized = true;
+                this.maps.fullscreen.container = mapElement;
 
                 console.log('Fullscreen map created successfully');
 
             } catch (error) {
                 console.error('Error creating fullscreen map:', error);
+                this.safeDestroyMap('fullscreen');
             }
         },
 
@@ -254,8 +440,13 @@ export default {
                     params.date = this.date;
                 }
                 
-                if (this.time) {
-                    params.time = this.time;
+                // Отправляем оба времени
+                if (this.timeStart) {
+                    params.time_start = this.timeStart;
+                }
+                
+                if (this.timeEnd) {
+                    params.time_end = this.timeEnd;
                 }
 
                 console.log('Searching with params:', params);
@@ -291,14 +482,20 @@ export default {
             this.showFullscreenMap = !this.showFullscreenMap;
             
             if (this.showFullscreenMap) {
-                // Даем время на отрисовку модального окна
                 this.$nextTick(() => {
                     setTimeout(() => {
                         this.initSimpleFullscreenMap();
-                    }, 100);
+                    }, 300);
                 });
+            } else {
+                this.safeDestroyMap('fullscreen');
             }
         }
+    },
+    
+    beforeUnmount() {
+        this.safeDestroyMap('mini');
+        this.safeDestroyMap('fullscreen');
     }
 }
 </script>
@@ -315,6 +512,7 @@ export default {
                             <a :href="route('resourceShow',{route:'rules'})">Правила сервиса</a>
                             <a href="#">Техническая поддержка</a>
                             <a href="#">Партнёрам</a>
+                            <a href="/register" class="bg-[#CF435D] text-white px-3 py-1 rounded-xl">Зарегистрироваться</a>
                         </div>
                     </div>
                     <h1 class="text-8xl font-semibold ml-auto w-2/3 text-right text-neutral-600">Сервис аренды рабочих
@@ -348,13 +546,13 @@ export default {
                                 <CWDatePicker v-model="date" @update:modelValue="console.log($event)"/>
                             </div>
 
+                            <!-- Время начала -->
                             <div class="flex flex-col gap-2 relative">
-                                <label class="text-xs ml-0.5 text-neutral-500 font-medium">Время</label>
+                                <label class="text-xs ml-0.5 text-neutral-500 font-medium">Время начала</label>
                                 <div class="relative">
                                     <input 
-                                        v-model="time"
-                                        @click="toggleTimeDropdown"
-                                        @input="handleTimeInput"
+                                        v-model="timeStart"
+                                        @click="toggleTimeDropdown('start')"
                                         placeholder="HH:MM"
                                         class="cw-input w-full pr-8 cursor-pointer"
                                         readonly
@@ -363,49 +561,46 @@ export default {
                                         <i class="pi pi-clock"></i>
                                     </div>
                                     
-                                    <!-- Dropdown выбора времени -->
                                     <div 
-                                        v-if="showTimeDropdown"
-                                        class="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-48 overflow-y-auto mt-1"
+                                        v-if="showTimeStartDropdown"
+                                        class="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto mt-1"
                                     >
-                                        <!-- Быстрый выбор -->
                                         <div class="p-2 border-b border-gray-100">
-                                            <div class="text-xs text-gray-500 mb-1">Быстрый выбор:</div>
+                                            <!-- <div class="text-xs text-gray-500 mb-1">Быстрый выбор:</div>
                                             <div class="flex flex-wrap gap-1">
                                                 <button 
-                                                    @click="selectQuickTime(9, 0)"
+                                                    @click="selectQuickTime(9, 0, 'start')"
                                                     class="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-rose-50 hover:border-rose-200"
                                                 >
                                                     09:00
                                                 </button>
                                                 <button 
-                                                    @click="selectQuickTime(12, 0)"
+                                                    @click="selectQuickTime(12, 0, 'start')"
                                                     class="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-rose-50 hover:border-rose-200"
                                                 >
                                                     12:00
                                                 </button>
                                                 <button 
-                                                    @click="selectQuickTime(15, 0)"
+                                                    @click="selectQuickTime(15, 0, 'start')"
                                                     class="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-rose-50 hover:border-rose-200"
                                                 >
                                                     15:00
                                                 </button>
                                                 <button 
-                                                    @click="selectQuickTime(18, 0)"
+                                                    @click="selectQuickTime(18, 0, 'start')"
                                                     class="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-rose-50 hover:border-rose-200"
                                                 >
                                                     18:00
                                                 </button>
-                                            </div>
+                                            </div> -->
                                         </div>
                                         
-                                        <!-- Полный список времени -->
                                         <div class="max-h-32 overflow-y-auto">
                                             <button 
                                                 v-for="timeOption in timeOptions"
-                                                :key="timeOption.value"
-                                                @click="selectTime(timeOption)"
-                                                :class="{'bg-rose-50 text-rose-600': time === timeOption.value}"
+                                                :key="'start-' + timeOption.value"
+                                                @click="selectTime(timeOption, 'start')"
+                                                :class="{'bg-rose-50 text-rose-600': timeStart === timeOption.value}"
                                                 class="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 border-b border-gray-100 last:border-b-0"
                                             >
                                                 {{ timeOption.label }}
@@ -413,20 +608,82 @@ export default {
                                         </div>
                                     </div>
                                 </div>
-                                
-                                <!-- Ручной ввод времени -->
-                                <!-- <div class="mt-1">
+                            </div>
+
+                            <!-- Время окончания -->
+                            <div class="flex flex-col gap-2 relative">
+                                <label class="text-xs ml-0.5 text-neutral-500 font-medium">Время окончания</label>
+                                <div class="relative">
                                     <input 
-                                        v-model="customTime"
-                                        @input="handleTimeInput"
-                                        placeholder="Или введите время (HH:MM)"
-                                        class="cw-input w-full text-xs"
+                                        v-model="timeEnd"
+                                        @click="toggleTimeDropdown('end')"
+                                        placeholder="HH:MM"
+                                        class="cw-input w-full pr-8 cursor-pointer"
+                                        readonly
                                     />
-                                </div> -->
+                                    <div class="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400">
+                                        <i class="pi pi-clock"></i>
+                                    </div>
+                                    
+                                    <div 
+                                        v-if="showTimeEndDropdown"
+                                        class="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-20 max-h-48 overflow-y-auto mt-1"
+                                    >
+                                        <div class="p-2 border-b border-gray-100">
+                                            <!-- <div class="text-xs text-gray-500 mb-1">Быстрый выбор:</div>
+                                            <div class="flex flex-wrap gap-1">
+                                                <button 
+                                                    @click="selectQuickTime(11, 0, 'end')"
+                                                    class="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-rose-50 hover:border-rose-200"
+                                                >
+                                                    11:00
+                                                </button>
+                                                <button 
+                                                    @click="selectQuickTime(14, 0, 'end')"
+                                                    class="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-rose-50 hover:border-rose-200"
+                                                >
+                                                    14:00
+                                                </button>
+                                                <button 
+                                                    @click="selectQuickTime(17, 0, 'end')"
+                                                    class="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-rose-50 hover:border-rose-200"
+                                                >
+                                                    17:00
+                                                </button>
+                                                <button 
+                                                    @click="selectQuickTime(20, 0, 'end')"
+                                                    class="px-2 py-1 text-xs border border-gray-200 rounded hover:bg-rose-50 hover:border-rose-200"
+                                                >
+                                                    20:00
+                                                </button>
+                                            </div> -->
+                                        </div>
+                                        
+                                        <div class="max-h-32 overflow-y-auto">
+                                            <button 
+                                                v-for="timeOption in getFilteredEndTimeOptions()"
+                                                :key="'end-' + timeOption.value"
+                                                @click="selectTime(timeOption, 'end')"
+                                                :class="{'bg-rose-50 text-rose-600': timeEnd === timeOption.value}"
+                                                class="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 border-b border-gray-100 last:border-b-0"
+                                            >
+                                                {{ timeOption.label }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Продолжительность -->
+                            <div class="flex flex-col gap-2" v-if="timeStart && timeEnd">
+                                <label class="text-xs ml-0.5 text-neutral-500 font-medium">Продолжительность</label>
+                                <div class="cw-input bg-rose-50 text-rose-600 font-semibold text-center">
+                                    {{ getDuration() }}
+                                </div>
                             </div>
                         </div>
                         <div class="flex flex-row gap-3 flex-wrap">
-                            <!-- Кнопки фильтров -->
+                            <!-- Кнопки фильтров (без изменений) -->
                             <button 
                                 @click="toggleFilter('rozetka')"
                                 :class="{'border-cw-rose bg-rose-50 text-rose-600': filters.rozetka, 'border-transparent': !filters.rozetka}"
@@ -478,22 +735,19 @@ export default {
                     </button>
                 </div>
                 <div class="rounded-4xl overflow-hidden bg-gray-500 h-full min-h-[28rem] col-span-2 w-full relative">
-                    <!-- Контейнер для интерактивной карты (маленькая версия) -->
                     <div 
-                        v-if="showMiniMap"
                         ref="miniMap" 
                         class="w-full h-full absolute z-0 top-0 left-0"
+                        :key="'mini-map-' + (selectedCity?.id || 'default')"
                     ></div>
                     
-                    <!-- Заглушка, если карта не загрузилась -->
-                    <div v-else class="w-full h-full flex items-center justify-center text-white">
+                    <div v-if="!maps.mini.initialized" class="w-full h-full flex items-center justify-center text-white bg-gray-400">
                         <div class="text-center">
                             <i class="pi pi-map text-4xl mb-2"></i>
                             <p class="text-sm">Карта загружается...</p>
                         </div>
                     </div>
                     
-                    <!-- Кнопка для открытия карты -->
                     <div class="w-full absolute left-0 bottom-8 z-10 flex justify-center">
                         <button 
                             @click="toggleFullscreenMap"
@@ -507,6 +761,8 @@ export default {
             <div class="w-11/12 mx-auto grid grid-cols-5 gap-4">
                 <CoworkingCard :coworking="coworking" v-for="coworking in coworkings"/>
             </div>
+            
+            <!-- Остальная часть шаблона без изменений -->
             <div class="grid grid-cols-12 w-11/12 mx-auto gap-6">
                 <!-- Первый блок (5/12) -->
                 <div class="col-span-5 flex flex-col gap-6 w-full">
@@ -575,19 +831,12 @@ export default {
             <Footer/>
         </div>
     </div>
-    <!-- Контейнер для интерактивной карты -->
-    <div 
-        ref="map" 
-        class="w-full h-full absolute z-0 top-0 left-0"
-        :class="{'hidden': !showFullscreenMap}"
-    ></div>
-        
+    
     <!-- Модальное окно с полноэкранной картой -->
     <div 
         v-if="showFullscreenMap"
         class="fixed inset-0 bg-white z-50 flex flex-col"
     >
-        <!-- Шапка модального окна -->
         <div class="p-4 bg-white shadow-sm flex justify-between items-center border-b">
             <h3 class="text-lg font-semibold">Карта рабочих мест</h3>
             <button 
@@ -600,7 +849,6 @@ export default {
             </button>
         </div>
         
-        <!-- Контейнер для полноэкранной карты -->
         <div class="flex-1 relative">
             <div 
                 ref="fullscreenMap" 
@@ -623,9 +871,7 @@ export default {
     }
 </style>
 
-
 <style>
-/* Стили для маркеров карты */
 .coworking-marker {
     position: relative;
 }

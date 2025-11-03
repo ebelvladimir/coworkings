@@ -2,7 +2,16 @@
   <div>
     <Modal max-width="5xl" @close="$emit('close')" :show="show" closeable>
         <div class="p-8 flex flex-col gap-4 h-[70vh]">
-            <h2 class="text-lg font-semibold">Рабочее место</h2>
+            <div class="flex flex-row justify-between items-center">
+                <h2 class="text-lg font-semibold">Рабочее место</h2>
+                <button 
+                    @click="$emit('close')" 
+                    class="p-2 rounded-full hover:bg-gray-100 duration-200"
+                    v-tooltip.bottom="'Закрыть'"
+                >
+                    <i class="pi pi-times text-gray-500"></i>
+                </button>
+            </div>
             <div class="flex flex-row gap-3">
                 <button :disabled="!editableModel.id" v-tooltip.bottom="!editableModel.id && index !== activeTab ? 'Станет доступным после сохранения' : ''" @click="activeTab = index; tab.onClick()"  v-for="(tab, index) in tabs" :class="{'text-white bg-cw-rose':index === activeTab, 'text-gray-800 bg-gray-200 hover:bg-gray-300 disabled:opacity-30':index !== activeTab}" class="px-3 py-1 text-sm rounded-full font-semibold duration-200">{{tab.label}}</button>
             </div>
@@ -172,27 +181,32 @@ export default {
               })
       },
       save(){
-          this.editableModel.properties = this.properties;
-          let url;
-          let params = {
-              partner: this.partnerId,
-              coworking: this.coworkingId,
-              workspace: this.workspace.id ?? null
-          };
-          if(this.editableModel.id){
-              url = route('lk.admin.workspaces.update', params);
-              this.editableModel._method = 'PATCH';
-          }else{
-              url = route('lk.admin.workspaces.store', params);
-          }
-          axios.post(url, this.editableModel)
-              .then(() => {
-                  this.$toast.add({ severity: 'contrast', group: 'br', summary: 'Успешно сохранено', detail: '', life: 3000 });
-                  this.$emit('close');
-              })
-              .catch((err) => {
-                  this.errors = err.response.data.errors;
-              });
+        this.editableModel.properties = this.properties;
+        let url;
+        let params = {
+            partner: this.partnerId,
+            coworking: this.coworkingId,
+            workspace: this.workspace.id ?? null
+        };
+        if(this.editableModel.id){
+            url = route('lk.admin.workspaces.update', params);
+            this.editableModel._method = 'PATCH';
+        }else{
+            url = route('lk.admin.workspaces.store', params);
+        }
+        axios.post(url, this.editableModel)
+            .then(() => {
+                this.$toast.add({ severity: 'contrast', group: 'br', summary: 'Успешно сохранено', detail: '', life: 3000 });
+                this.$emit('close');
+                if (!this.editableModel.id){
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 500)
+                }
+            })
+            .catch((err) => {
+                this.errors = err.response.data.errors;
+            });
       }
     }
 }

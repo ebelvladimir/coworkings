@@ -30,7 +30,7 @@ class WorkspacePropertyController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'key' => 'required|unique:coworking_properties,key|regex:/^[a-zA-Z-]+$/',
+            'key' => 'required|unique:coworking_properties,key|regex:/^[a-zA-Z_]+$/',
             'name' => 'required',
             'type' => ['required', Rule::in(['boolean', 'select', 'text'])],
             'variants' => 'array:boolean,select',

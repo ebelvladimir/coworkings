@@ -1,9 +1,25 @@
 <template>
     <Toast/>
-    <CWModalAddTariff :show="this.showModalAddTariff" :partner="this.partner??this.coworking.partner_id"/>
+    <CWModalAddTariff 
+        :show="showModalAddTariff" 
+        @update:show="showModalAddTariff = $event"
+        @close="showModalAddTariff = false"
+        :partner="partner ?? coworking?.partner_id"
+        @tariff-created="loadTariffs"
+    />
+    <!-- <CWModalAddTariff :show="this.showModalAddTariff" @close="this.showAddTariffModal == false" :partner="this.partner??this.coworking.partner_id"/> -->
     <Modal :show="showModalEditTariff" closeable max-width="3xl">
         <div class="p-8 grid gap-4">
-            <h2>Изменение тарифа</h2>
+            <div class="flex flex-row justify-between items-center">
+                <h2 class="text-lg font-semibold">Изменение тарифа</h2>
+                <button 
+                    @click="handleCloseEdit" 
+                    class="p-2 rounded-full hover:bg-gray-100 duration-200"
+                    v-tooltip.bottom="'Закрыть'"
+                >
+                    <i class="pi pi-times text-gray-500"></i>
+                </button>
+            </div>
             <div class="grid grid-cols-2 gap-8 ">
                 <CWInput label="Название тарифа" v-model="editedTariff.name"></CWInput>
                 <CWInput label="Описание тарифа(необязательно)"
@@ -99,6 +115,10 @@ export default {
         this.loadTariffs();
     },
     methods: {
+        handleCloseEdit() {
+            this.showModalEditTariff = false;
+            this.editedTariff = {}; // Сброс формы
+        },
         loadTariffs() {
             this.isLoading = true;
 

@@ -156,6 +156,9 @@ class CoworkingController extends Controller
         $coworking->description = $request->input('description');
         $coworking->metro_station_id = $request->input('metro_station.id');
         $coworking->city_id = $request->input('city_id');
+        $coworking->coordinates = $request->input('coordinates');
+        // $coworking->phone = $request->input('phone');
+        // $coworking->working_hours = $request->input('working_hours');
         $coworking->is_available = true;
         $partner->coworkings()->save($coworking);
 
@@ -238,8 +241,9 @@ class CoworkingController extends Controller
         $coworking->description = $request->input('description');
         $coworking->metro_station_id = $request->input('metro_station.id');
         $coworking->city_id = $request->input('city_id');
-        $coworking->phone = $request->input('phone');
-        $coworking->working_hours = $request->input('working_hours');
+        $coworking->coordinates = $request->input('coordinates');
+        // $coworking->phone = $request->input('phone');
+        // $coworking->working_hours = $request->input('working_hours');
         $coworking->is_available = true;
         $coworking->save();
 

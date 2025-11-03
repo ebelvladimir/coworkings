@@ -620,6 +620,7 @@ export default {
                     <CWInput v-model="editedCoworking.address" label="Адрес"></CWInput>
                     <CWInput v-model="editedCoworking.phone" label="Телефон"></CWInput>
                     <CWTextarea v-model="editedCoworking.working_hours" label="График работы"></CWTextarea>
+                    <CWInput v-model="editedCoworking.coordinates" label="Координаты"></CWInput>
                 </div>
                 <h2 class="text-lg font-semibold mt-8">Оформление</h2>
                 <CoverUploader :files="[coworking.cover ?? null]" autoupload route-name="lk.admin.coworkings.addFile"

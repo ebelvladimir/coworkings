@@ -6,7 +6,7 @@ export default defineConfig({
         host: '0.0.0.0',
         port: 3000,
         hmr: {
-            host: '146.103.98.2',
+            host: '192.168.0.50',
             port: 9941,
             protocol: 'ws'
         }

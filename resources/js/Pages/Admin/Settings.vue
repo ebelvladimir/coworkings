@@ -245,7 +245,7 @@ export default {
                 <div class="flex flex-col gap-1">
                     <CWInput :disabled="editedPropertyWorkspace.id" pattern="[a-z-]+" uppercase
                              v-model="editedPropertyWorkspace.key" label="Ключ поля"></CWInput>
-                    <span class="text-xs ml-1 text-gray-500" v-if="!editedPropertyWorkspace.id">Только латинские буквы, дефис в качестве разделителя</span>
+                    <span class="text-xs ml-1 text-gray-500" v-if="!editedPropertyWorkspace.id">Только латинские буквы, нижнее подчеркивание в качестве разделителя</span>
                     <span class="text-xs ml-1 text-gray-500" v-else>Нельзя изменить после создания</span>
                 </div>
                 <div class="flex flex-col gap-1">

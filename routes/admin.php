@@ -28,9 +28,11 @@ Route::prefix('/partners/{partner}')->group(function () {
         Route::post('workspaces/{workspace}/addFile', [WorkspaceController::class, 'addFile'])->name('addFile');
         Route::post('workspaces/{workspace}/deleteFile/{file}', [WorkspaceController::class, 'deleteFile'])->name('workspaces.deleteFile');
         Route::post('workspaces/{workspace}/toggleFileType/{file}', [WorkspaceController::class, 'toggleFileType'])->name('workspaces.toggleFileType');
+        Route::post('workspaces/{workspace}/destroy', [WorkspaceController::class, 'destroyWorkspace'])->name('workspaces.destroy');
         Route::get('workspaces/{workspace}/getFiles', [WorkspaceController::class, 'getFiles'])->name('workspaces.getFiles');
     });
 }); 
+Route::get('is_admin', [PartnerController::class, 'is_admin'])->name('is_admin');
 Route::get('settings', [SettingsController::class, 'show'])->name('settings');
 Route::resource('coworkingProperties', CoworkingPropertyController::class);
 Route::resource('workspaceProperties', WorkspacePropertyController::class);

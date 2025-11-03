@@ -11,6 +11,7 @@ class PartnerController extends Controller
     /**
      * Display a listing of the resource.
      */
+    /* 
     public function index(Request $request)
     {
         $allPartnerIds = $request->user()->getAllPartnerIds();
@@ -27,6 +28,65 @@ class PartnerController extends Controller
         return Inertia::render('Admin/Partners/Partners', [
             'partners' => $query->paginate(15),
         ]);
+    } */
+
+    public function index(Request $request)
+    {
+        $allPartnerIds = $request->user()->getAllPartnerIds();
+        
+        if ($request->user()->cannot('viewAny', Partner::class) && empty($allPartnerIds)) {
+            abort(403);
+        }
+
+        $query = Partner::query();
+        if (!empty($allPartnerIds)) {
+            $query->whereIn('id', $allPartnerIds);
+        }
+
+        // Загружаем отношения сразу с пагинацией
+        $partners = $query->with(['coworkings' => function($query) {
+                $query->select('id', 'partner_id', 'name')
+                    ->withCount('workspaces');
+            }])
+            ->withCount('coworkings')
+            ->paginate(15);
+
+        // Считаем общее количество рабочих мест для каждого партнера
+        $partnersData = $partners->through(function ($partner) {
+            $totalWorkspaces = $partner->coworkings->sum('workspaces_count');
+
+            return [
+                'id' => $partner->id,
+                'name' => $partner->name,
+                'email' => $partner->email,
+                'phone' => $partner->phone,
+                'is_active' => $partner->is_active,
+                'created_at' => $partner->created_at,
+                'updated_at' => $partner->updated_at,
+                'coworkings_count' => $partner->coworkings_count,
+                'workspaces_count' => $totalWorkspaces,
+                'org_name' => $partner->org_name,
+                'inn' => $partner->inn,
+                'coworkings' => $partner->coworkings->map(function($coworking) {
+                    return [
+                        'id' => $coworking->id,
+                        'name' => $coworking->name,
+                        'is_active' => $coworking->is_active,
+                        'workspaces_count' => $coworking->workspaces_count,
+                    ];
+                })
+            ];
+        });
+
+        return Inertia::render('Admin/Partners/Partners', [
+            'partners' => $partnersData,
+            'is_admin' => empty($allPartnerIds)
+        ]);
+    }
+
+    public function is_admin(Request $request)
+    {        
+        return $request->user()->can('viewAny', Partner::class);
     }
 
     /**
